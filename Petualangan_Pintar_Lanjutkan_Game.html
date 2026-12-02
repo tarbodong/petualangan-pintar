@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petualangan Pintar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(#b8e7ff,#e9f9ff);color:#17324d;text-align:center}
+header{background:linear-gradient(135deg,#0879d1,#27b4e9);color:white;padding:18px 10px;box-shadow:0 4px 10px #0002}
+header h1{margin:0;font-size:27px}header p{margin:7px 0 0}
+#scoreBoard{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;background:white;padding:13px;font-size:16px;font-weight:bold;box-shadow:0 3px 8px #0001}
+#world{position:relative;width:96%;max-width:700px;height:480px;margin:18px auto 10px;overflow:hidden;border:6px solid white;border-radius:25px;background:radial-gradient(ellipse at center,#8ee17d 0%,#58c85c 65%,#36a84c 100%);box-shadow:0 6px 15px #0002}
+.cloud{position:absolute;font-size:28px;opacity:.8}.c1{left:8%;top:5%}.c2{right:10%;top:7%}.c3{left:45%;top:3%}
+.path{position:absolute;left:15%;top:17%;width:70%;height:65%;border:5px dashed #f9e4a7;border-radius:50%;opacity:.9;pointer-events:none}
+.island{position:absolute;width:116px;height:83px;border:4px solid white;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:bold;text-shadow:1px 2px 2px #333;box-shadow:0 6px 0 #0002;z-index:2;cursor:pointer}
+.island span{font-size:29px;line-height:34px}.i1{left:5%;top:9%;background:#f39c12}.i2{right:5%;top:9%;background:#239b56}.i3{left:5%;top:42%;background:#8e44ad}.i4{left:5%;bottom:7%;background:#2980b9}.i5{right:5%;bottom:7%;background:#e67e22}.i6{right:5%;top:42%;background:#d35400}
+.doneMark{display:none;position:absolute;bottom:-9px;right:-8px;background:#16a34a;color:white;border:2px solid white;border-radius:12px;padding:4px 6px;font-size:10px;text-shadow:none}
+.island.completed .doneMark{display:block}.island.completed{border-color:#ffe45c;box-shadow:0 6px 0 #b98a13}
+.island .miniProgress{font-size:10px;background:#fff;color:#234;padding:2px 5px;border-radius:8px;text-shadow:none;margin-top:2px}
+#player{position:absolute;left:43%;top:42%;width:90px;height:90px;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:left .12s,top .12s;pointer-events:none}
+#player .person{font-size:43px;filter:drop-shadow(0 3px 2px #3335)}#player .name{background:white;padding:4px 9px;border-radius:10px;color:#1766a3;font-size:11px;font-weight:bold;box-shadow:0 2px 5px #0002}
+#message{background:white;width:94%;max-width:500px;margin:12px auto;padding:13px;border-radius:14px;font-weight:bold;box-shadow:0 3px 8px #0001;min-height:45px}
+#enter{display:none;background:linear-gradient(135deg,#ff9800,#ffb52e);color:white;border:none;padding:14px 25px;border-radius:14px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #c87800;margin:4px 0 10px}
+.controls{margin:12px auto 20px;display:grid;grid-template-columns:65px 65px 65px;gap:8px;justify-content:center}
+.controls button{border:none;border-radius:15px;background:linear-gradient(#2196f3,#1268b4);color:white;font-size:26px;height:58px;cursor:pointer;box-shadow:0 4px 0 #0c4d88}
+.controls button:active{transform:translateY(3px);box-shadow:none}
+#quiz,#levelSelect{display:none;width:94%;max-width:650px;margin:22px auto;background:white;padding:22px;border-radius:22px;box-shadow:0 5px 15px #0002}
+#quiz h2,#levelSelect h2{color:#1976d2;margin-top:0}
+#question{font-size:22px;font-weight:bold;margin:22px 0;line-height:1.5}
+.answer{display:block;width:100%;padding:14px;margin:10px 0;border:2px solid #dce8f2;border-radius:13px;background:#f4f9ff;font-size:17px;cursor:pointer;text-align:left}
+.answer:hover{background:#dceeff}.answer:disabled{cursor:default;opacity:1}.answer.correct{background:#d8f8df;border-color:#21a34a}.answer.wrong{background:#ffe0e0;border-color:#e04b4b}
+#feedback{font-size:18px;font-weight:bold;margin:17px 0;min-height:28px}
+.actionButton{background:#16a085;color:white;border:none;border-radius:13px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer;margin:6px}
+#homeButton,#backToMap{background:#1976d2}#progress{color:#555;font-weight:bold}
+.levelGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.levelCard{border:2px solid #dce8f2;border-radius:14px;padding:14px;background:#f4f9ff;text-align:left}
+.levelCard strong{display:block;font-size:17px;margin-bottom:5px}.levelCard small{color:#526779;display:block;line-height:1.4}
+.levelCard button{width:100%;margin-top:9px;padding:10px;border:0;border-radius:10px;background:#168c55;color:white;font-weight:bold;cursor:pointer}
+.levelCard.locked{opacity:.55;background:#eee}.levelCard.locked button{background:#888;cursor:not-allowed}
+.levelCard.done{border-color:#21a34a;background:#effff2}
+#reward{display:none;background:#fff5c2;border:3px solid #ffc928;border-radius:18px;padding:15px;margin:15px 0;font-weight:bold;color:#8a5a00}
+#starEffect{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.floatingStar{position:absolute;font-size:32px;animation:starFly 1.2s ease-out forwards}
+@keyframes starFly{0%{transform:translateY(0) scale(.4) rotate(0);opacity:0}20%{opacity:1}100%{transform:translateY(-150px) scale(1.5) rotate(180deg);opacity:0}}
+@keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+#victory{display:none;position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#0879d1ee,#16a085ee);color:white;align-items:center;justify-content:center;padding:20px}
+.victoryBox{width:100%;max-width:460px;background:white;color:#17324d;border-radius:25px;padding:30px 20px;box-shadow:0 8px 30px #0004;animation:pop .6s ease}
+.victoryBox h2{color:#e59b00;font-size:29px}.victoryStars{font-size:42px;margin:15px}#victoryScore{font-size:22px;font-weight:bold;color:#168c55}
+footer{padding:18px;color:#47718e;font-size:13px}
+@media(max-width:500px){#world{height:440px}.island{width:98px;height:75px;font-size:11px}.island span{font-size:25px}#player{width:75px;height:80px}#player .person{font-size:37px}#question{font-size:19px}.levelGrid{grid-template-columns:1fr}}
+
+/* MENU AWAL */
+#startScreen{
+  position:fixed;inset:0;z-index:99999;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  background:linear-gradient(135deg,#083b69,#0879d1,#16a085);
+}
+.startBox{
+  width:100%;max-width:440px;padding:32px 24px;
+  background:#ffffff;color:#17324d;border-radius:25px;
+  box-shadow:0 12px 35px #0005;animation:pop .45s ease;
+}
+.startBox .logo{font-size:58px;margin-bottom:8px}
+.startBox h2{margin:0 0 10px;font-size:27px;color:#0879d1}
+.startBox p{line-height:1.55;margin:0 0 22px}
+.startButton{
+  width:100%;padding:15px;margin:7px 0;border:0;border-radius:13px;
+  font-size:16px;font-weight:bold;cursor:pointer;
+  box-shadow:0 4px 0 #0002;
+}
+#continueGameButton{background:#16a085;color:white}
+#newGameButton{background:#ffb52e;color:#553600}
+#continueGameButton:disabled{background:#aab6bf;color:#fff;cursor:not-allowed;box-shadow:none}
+#saveStatus{font-size:13px;color:#607789;margin-top:12px;min-height:18px}
+
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <div class="startBox">
+    <div class="logo">🎓🌟</div>
+    <h2>PETUALANGAN PINTAR</h2>
+    <p>Selamat datang, Petualang! Ayo belajar sambil bermain dan taklukkan semua pulau.</p>
+    <button id="continueGameButton" class="startButton">▶ LANJUTKAN GAME</button>
+    <button id="newGameButton" class="startButton">🚀 MULAI GAME BARU</button>
+    <div id="saveStatus"></div>
+  </div>
+</div>
+
+<header><h1>🎓 PETUALANGAN PINTAR 🌟</h1><p>Belajar sambil bermain, menjadi anak hebat!</p></header>
+<div id="scoreBoard">
+  <div>⭐ Skor: <span id="score">0</span></div>
+  <div>🏅 Level tertinggi: <span id="level">1</span></div>
+  <div>🏝️ Pulau selesai: <span id="islandCount">0/6</span></div>
+</div>
+<section id="adventure">
+  <div id="world">
+    <div class="cloud c1">☁️</div><div class="cloud c2">☁️</div><div class="cloud c3">☁️</div><div class="path"></div>
+    <div class="island i1" id="island-matematika" onclick="selectIsland('matematika')"><span>🔢</span>Matematika<small class="miniProgress" id="mini-matematika">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div class="island i2" id="island-ipa" onclick="selectIsland('ipa')"><span>🌳</span>Hutan IPA<small class="miniProgress" id="mini-ipa">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div class="island i3" id="island-ips" onclick="selectIsland('ips')"><span>🏛️</span>Kerajaan IPS<small class="miniProgress" id="mini-ips">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div class="island i4" id="island-bahasa" onclick="selectIsland('bahasa')"><span>📚</span>Kota Bahasa<small class="miniProgress" id="mini-bahasa">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div class="island i5" id="island-pengetahuan" onclick="selectIsland('pengetahuan')"><span>💡</span>Pengetahuan<small class="miniProgress" id="mini-pengetahuan">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div class="island i6" id="island-tantangan" onclick="selectIsland('tantangan')"><span>🏆</span>Tantangan<small class="miniProgress" id="mini-tantangan">0/5 level</small><small class="doneMark">✓ SELESAI</small></div>
+    <div id="player"><div class="person">🧒🏻🎒</div><div class="name">PETUALANG</div></div>
+  </div>
+  <div id="message">👋 Sugeng rawuh! Pilih pulau sing pengin kok jelajahi.</div>
+  <button id="enter" onclick="openLevelSelect()">🚀 PILIH LEVEL</button>
+  <div class="controls"><div></div><button onclick="move(0,-4)">⬆️</button><div></div><button onclick="move(-4,0)">⬅️</button><button onclick="move(0,4)">⬇️</button><button onclick="move(4,0)">➡️</button></div>
+</section>
+<section id="levelSelect">
+  <h2 id="levelTitle">Pilih Level</h2><p>Saben pulau bisa dipilih kapan wae. Pilih level sing wis kebuka.</p>
+  <div class="levelGrid" id="levelGrid"></div>
+  <button class="actionButton" id="backToMap" onclick="backToMap()">🏝️ Kembali ke Peta</button>
+</section>
+<section id="quiz">
+  <h2 id="quizTitle">Petualangan</h2><div id="progress"></div><div id="question"></div><div id="answers"></div><div id="feedback"></div><div id="reward"></div>
+  <button id="nextButton" class="actionButton" onclick="nextQuestion()" style="display:none">Pertanyaan Berikutnya ➡️</button>
+  <button id="homeButton" class="actionButton" onclick="backToLevelSelect()" style="display:none">📚 Pilih Level Lain</button>
+</section>
+<div id="starEffect"></div>
+<div id="victory"><div class="victoryBox"><div style="font-size:65px">🏆</div><h2>SELAMAT, JUARA!</h2><p>Kamu berhasil menyelesaikan semua level di 6 pulau!</p><div class="victoryStars">⭐⭐⭐</div><div id="victoryScore"></div><p>Kamu adalah Petualang Pintar sejati!</p><button class="actionButton" onclick="closeVictory()">KEMBALI KE PETA</button></div></div>
+<footer>🌟 Terus belajar, terus berpetualang! 🌟<br><br><button class="actionButton" onclick="resetGame()" style="background:#d35400">🔄 Mulai Ulang Game</button></footer>
+
+<script>
+// Saben pitakon mung ngemot materi saka pulau dhewe.
+const questionBanks = {
+matematika:{title:"🔢 Pulau Matematika",levels:[
+[
+["25 + 17 = ...",["32","42","52","40"],1],["10 × 5 = ...",["15","40","50","60"],2],["100 - 35 = ...",["65","75","55","45"],0],["12 + 18 = ...",["20","25","30","35"],2],["9 × 4 = ...",["32","36","40","45"],1],["50 ÷ 5 = ...",["5","10","15","20"],1],["7 × 8 = ...",["54","56","64","48"],1],["90 - 45 = ...",["35","40","45","55"],2],["15 + 27 = ...",["32","40","42","52"],2],["100 ÷ 10 = ...",["5","10","20","25"],1]
+],
+[
+["125 + 236 = ...",["351","361","371","381"],1],["450 - 175 = ...",["265","275","285","295"],1],["14 × 6 = ...",["74","84","94","64"],1],["96 ÷ 8 = ...",["10","11","12","13"],2],["35 + 48 + 17 = ...",["90","100","110","120"],1],["9 × 12 = ...",["98","108","118","128"],1],["200 - 86 = ...",["104","114","124","134"],1],["144 ÷ 12 = ...",["10","11","12","14"],2],["25 × 4 = ...",["80","90","100","110"],2],["3/4 dari 20 adalah ...",["10","12","15","18"],2]
+],
+[
+["2.5 + 1.75 = ...",["3.25","4.25","4.75","5.25"],1],["3/5 dari 40 adalah ...",["20","22","24","26"],2],["Keliling persegi sisi 9 cm adalah ...",["18 cm","27 cm","36 cm","81 cm"],2],["Luas persegi panjang 8 × 6 cm adalah ...",["14","28","48","56"],2],["15% dari 200 adalah ...",["15","20","30","40"],2],["FPB dari 18 dan 24 adalah ...",["3","6","9","12"],1],["KPK dari 4 dan 6 adalah ...",["8","10","12","24"],2],["0.6 sama dengan pecahan ...",["1/5","2/5","3/5","4/5"],2],["Sudut siku-siku besarnya ...",["45°","60°","90°","180°"],2],["Rata-rata 6, 8, dan 10 adalah ...",["7","8","9","10"],1]
+],
+[
+["Jika 3x + 5 = 20, nilai x adalah ...",["3","4","5","6"],2],["Luas segitiga alas 12 cm tinggi 8 cm adalah ...",["40","48","56","96"],1],["Perbandingan 2:3 jumlahnya 25. Bagian pertama ...",["5","10","15","20"],1],["1.25 × 0.8 = ...",["0.8","1","1.2","1.4"],1],["Volume kubus sisi 4 cm adalah ...",["16","32","48","64"],3],["Sebuah barang Rp80.000 diskon 25%. Harga akhir ...",["Rp50.000","Rp55.000","Rp60.000","Rp65.000"],2],["2/3 + 1/6 = ...",["1/2","2/3","5/6","1"],2],["Keliling lingkaran r=7 cm (π=22/7) adalah ...",["22","44","49","154"],1],["Jika y/4 = 7, y = ...",["11","21","28","32"],2],["Pola 2, 6, 18, 54, ... angka berikutnya ...",["108","126","162","216"],2]
+],
+[
+["Jika 2(x - 3) = 18, x = ...",["6","9","12","15"],3],["Dua bilangan berjumlah 35 dan selisihnya 9. Bilangan terbesar ...",["13","18","22","26"],2],["Luas lingkaran r=14 cm (π=22/7) ...",["308","616","1.232","1.764"],1],["Sebuah pekerjaan selesai 6 hari oleh 4 orang. Dengan 8 orang, waktunya ...",["2 hari","3 hari","4 hari","12 hari"],1],["Jika 40% dari suatu bilangan adalah 72, bilangannya ...",["144","160","180","200"],2],["Akar kuadrat dari 1.296 adalah ...",["26","32","36","42"],2],["Rata-rata 5 nilai adalah 80. Total nilainya ...",["300","350","400","450"],2],["Sisi miring segitiga siku-siku dengan sisi 6 dan 8 adalah ...",["9","10","12","14"],1],["Jika 5a - 7 = 3a + 9, a = ...",["6","7","8","9"],2],["Peluang mengambil angka genap dari kartu 1-10 adalah ...",["1/5","2/5","1/2","3/5"],2]
+]]},
+ipa:{title:"🌳 Hutan IPA",levels:[
+[
+["Hewan yang menghasilkan susu adalah ...",["Ayam","Sapi","Ikan","Bebek"],1],["Bagian tumbuhan yang menyerap air adalah ...",["Daun","Bunga","Akar","Buah"],2],["Matahari terbit dari arah ...",["Barat","Utara","Selatan","Timur"],3],["Organ tubuh untuk bernapas adalah ...",["Jantung","Paru-paru","Lambung","Ginjal"],1],["Air yang membeku menjadi ...",["Uap","Es","Api","Udara"],1],["Hewan pemakan tumbuhan disebut ...",["Karnivora","Herbivora","Omnivora","Predator"],1],["Tempat kita tinggal adalah planet ...",["Mars","Venus","Bumi","Jupiter"],2],["Indra untuk melihat adalah ...",["Telinga","Hidung","Mata","Lidah"],2],["Ikan hidup di ...",["Pohon","Air","Darat","Udara"],1],["Sumber energi utama bagi bumi adalah ...",["Bulan","Bintang","Matahari","Angin"],2]
+],
+[
+["Bagian tumbuhan tempat fotosintesis paling banyak terjadi adalah ...",["Akar","Daun","Batang","Bunga"],1],["Hewan yang bernapas dengan insang adalah ...",["Kucing","Burung","Ikan","Kambing"],2],["Perubahan air menjadi uap disebut ...",["Membeku","Menguap","Mengembun","Mencair"],1],["Rangka manusia berfungsi untuk ...",["Mencerna makanan","Menopang tubuh","Memompa darah","Menghasilkan udara"],1],["Sumber energi listrik pada senter biasanya ...",["Baterai","Kertas","Kaca","Kain"],0],["Hewan pemakan daging disebut ...",["Herbivora","Omnivora","Karnivora","Produsen"],2],["Planet yang memiliki cincin paling jelas adalah ...",["Merkurius","Saturnus","Bumi","Mars"],1],["Benda yang dapat ditarik magnet adalah ...",["Kayu","Plastik","Besi","Kertas"],2],["Alat untuk mengukur suhu adalah ...",["Barometer","Termometer","Kompas","Mikroskop"],1],["Darah dipompa ke seluruh tubuh oleh ...",["Paru-paru","Jantung","Lambung","Otak"],1]
+],
+[
+["Dalam fotosintesis, tumbuhan menyerap gas ...",["Oksigen","Karbon dioksida","Nitrogen","Hidrogen"],1],["Urutan metamorfosis kupu-kupu yang benar ...",["Telur-kepompong-ulat-kupu","Telur-ulat-kepompong-kupu","Ulat-telur-kupu-kepompong","Kepompong-telur-ulat-kupu"],1],["Gaya yang menarik benda ke bumi disebut ...",["Gesek","Magnet","Gravitasi","Pegas"],2],["Campuran pasir dan air dapat dipisahkan dengan ...",["Penyaringan","Pembekuan","Penguapan saja","Magnet"],0],["Organ tempat pertukaran oksigen dan karbon dioksida adalah ...",["Alveolus","Kerongkongan","Lambung","Usus"],0],["Bunyi tidak dapat merambat melalui ...",["Air","Udara","Besi","Ruang hampa"],3],["Zat yang memiliki bentuk dan volume tetap adalah ...",["Gas","Cair","Padat","Uap"],2],["Hubungan lebah dan bunga merupakan contoh ...",["Parasitisme","Mutualisme","Kompetisi","Predasi"],1],["Lapisan bumi tempat kita hidup disebut ...",["Inti dalam","Inti luar","Kerak bumi","Mantel bawah"],2],["Gerhana bulan terjadi ketika ...",["Bulan di antara bumi dan matahari","Bumi di antara matahari dan bulan","Matahari di antara bumi dan bulan","Bulan menutupi bumi"],1]
+],
+[
+["Jika populasi ular di sawah menurun, jumlah tikus cenderung ...",["Menurun","Meningkat","Tetap selalu","Menghilang"],1],["Peristiwa perubahan uap air menjadi titik air disebut ...",["Evaporasi","Kondensasi","Infiltrasi","Transpirasi"],1],["Larutan asam mengubah kertas lakmus biru menjadi ...",["Merah","Biru","Hijau","Kuning"],0],["Bagian sel yang mengendalikan kegiatan sel adalah ...",["Membran","Inti sel","Sitoplasma","Dinding sel"],1],["Benda bermassa 200 g memiliki volume 50 cm³. Massa jenisnya ...",["2","3","4","5 g/cm³"],2],["Planet yang paling dekat dengan matahari adalah ...",["Venus","Bumi","Merkurius","Mars"],2],["Energi potensial gravitasi bertambah jika benda ...",["Semakin rendah","Semakin tinggi","Semakin ringan saja","Diam"],1],["Pembuluh darah yang membawa darah keluar dari jantung adalah ...",["Vena","Arteri","Kapiler","Limfa"],1],["Penyakit akibat kekurangan vitamin C adalah ...",["Rakitis","Skorbut","Anemia","Rabun senja"],1],["Pelestarian hewan di habitat aslinya disebut ...",["Ex situ","In situ","Domestikasi","Reboisasi"],1]
+],
+[
+["Pada rantai makanan rumput-belalang-katak-ular, konsumen tingkat II adalah ...",["Rumput","Belalang","Katak","Ular"],2],["Jika tegangan 12 V dan hambatan 4 ohm, arus listriknya ...",["2 A","3 A","4 A","6 A"],1],["Persilangan Aa × Aa menghasilkan peluang keturunan aa sebesar ...",["0%","25%","50%","75%"],1],["Gas rumah kaca utama dari pembakaran bahan bakar fosil adalah ...",["Oksigen","Karbon dioksida","Helium","Argon"],1],["Sebuah benda bergetar 120 kali dalam 2 detik. Frekuensinya ...",["30 Hz","60 Hz","120 Hz","240 Hz"],1],["Proses penyaringan darah pada ginjal terjadi terutama di ...",["Alveolus","Nefron","Neuron","Usus halus"],1],["Jika gaya 20 N memindahkan benda 5 m searah gaya, usaha ...",["4 J","25 J","100 J","200 J"],2],["Lapisan atmosfer tempat sebagian besar cuaca terjadi adalah ...",["Stratosfer","Troposfer","Mesosfer","Termosfer"],1],["Pemisahan warna pada tinta dengan kertas dapat menggunakan ...",["Distilasi","Kromatografi","Filtrasi","Sublimasi"],1],["Adaptasi kaktus berupa daun berbentuk duri terutama mengurangi ...",["Penyerapan cahaya","Penguapan air","Fotosintesis","Penyerapan mineral"],1]
+]]},
+ips:{title:"🏛️ Kerajaan IPS",levels:[
+[
+["Siapakah presiden pertama Indonesia?",["Soeharto","Soekarno","Habibie","Megawati"],1],["Kapan Indonesia memproklamasikan kemerdekaan?",["17 Agustus 1945","10 November 1945","1 Juni 1945","20 Mei 1908"],0],["Siapa yang mendampingi Soekarno saat membacakan proklamasi?",["Ki Hajar Dewantara","Mohammad Hatta","Sudirman","Soeharto"],1],["Apa lambang negara Indonesia?",["Harimau","Garuda Pancasila","Burung Merpati","Elang"],1],["Apa semboyan bangsa Indonesia?",["Tut Wuri Handayani","Bhinneka Tunggal Ika","Merdeka Belajar","Gotong Royong"],1],["Apa arti Bhinneka Tunggal Ika?",["Bersatu kita teguh","Berbeda-beda tetapi tetap satu","Rajin pangkal pandai","Bersama membangun"],1],["Siapa tokoh pendidikan Indonesia?",["Ki Hajar Dewantara","Pangeran Diponegoro","Cut Nyak Dien","Pattimura"],0],["Apa dasar negara Indonesia?",["UUD saja","Pancasila","Garuda","Bendera"],1],["Apa warna bendera Indonesia?",["Merah putih","Merah biru","Putih hijau","Kuning merah"],0],["Indonesia dikenal sebagai negara ...",["Gurun","Kepulauan","Pegunungan saja","Kutub"],1]
+],
+[
+["Tanggal Hari Pahlawan diperingati adalah ...",["1 Juni","17 Agustus","10 November","20 Mei"],2],["Ibu kota Provinsi Jawa Timur adalah ...",["Malang","Surabaya","Kediri","Madiun"],1],["Kegiatan menghasilkan barang disebut ...",["Konsumsi","Produksi","Distribusi","Impor"],1],["Orang yang menggunakan barang atau jasa disebut ...",["Produsen","Distributor","Konsumen","Eksportir"],2],["Peta digunakan untuk menunjukkan ...",["Resep makanan","Letak wilayah","Cuaca harian saja","Jumlah penduduk pasti"],1],["Kerja bersama untuk kepentingan bersama disebut ...",["Persaingan","Gotong royong","Individualisme","Migrasi"],1],["Tokoh yang dikenal sebagai pelopor emansipasi perempuan Indonesia ...",["R.A. Kartini","Dewi Sartika","Cut Nyak Dien","Martha Christina"],0],["Kegiatan menyalurkan barang dari produsen ke konsumen disebut ...",["Produksi","Distribusi","Konsumsi","Investasi"],1],["Samudra di sebelah selatan Indonesia adalah ...",["Arktik","Atlantik","Hindia","Pasifik"],2],["Lembaga yang membuat undang-undang bersama pemerintah adalah ...",["DPR","RT","Karang taruna","Koperasi sekolah"],0]
+],
+[
+["VOC didirikan oleh bangsa ...",["Portugis","Belanda","Inggris","Spanyol"],1],["Sumpah Pemuda diikrarkan pada tahun ...",["1908","1928","1945","1955"],1],["Garis khayal yang membagi bumi utara dan selatan adalah ...",["Meridian","Khatulistiwa","Bujur 0","Tanggal internasional"],1],["Angin muson barat di Indonesia umumnya membawa musim ...",["Kemarau","Hujan","Salju","Gugur"],1],["Kegiatan menjual barang ke luar negeri disebut ...",["Impor","Ekspor","Konsumsi","Produksi"],1],["Kerajaan maritim besar di Sumatra yang terkenal sebagai pusat agama Buddha adalah ...",["Majapahit","Sriwijaya","Mataram Kuno","Singasari"],1],["Perpindahan penduduk dari desa ke kota disebut ...",["Transmigrasi","Urbanisasi","Imigrasi","Emigrasi"],1],["Skala 1:100.000 berarti 1 cm di peta sama dengan ...",["100 m","500 m","1 km","10 km"],2],["Kegiatan ekonomi yang mengambil hasil laut termasuk sektor ...",["Pertanian","Perikanan","Industri berat","Jasa keuangan"],1],["BPUPKI dibentuk pada masa pendudukan ...",["Belanda","Inggris","Jepang","Portugis"],2]
+],
+[
+["Perjanjian Renville ditandatangani pada tahun ...",["1945","1947","1948","1949"],2],["Salah satu dampak letak geografis Indonesia di antara dua benua adalah ...",["Tidak ada perdagangan","Menjadi jalur perdagangan strategis","Beriklim kutub","Tidak memiliki pelabuhan"],1],["Inflasi adalah keadaan ketika ...",["Harga umum naik terus","Harga semua barang nol","Produksi selalu berhenti","Nilai barang selalu tetap"],0],["Tujuan utama koperasi adalah ...",["Keuntungan satu orang","Kesejahteraan anggota","Menguasai semua pasar","Menghapus perdagangan"],1],["Reformasi Indonesia dimulai pada tahun ...",["1965","1971","1998","2004"],2],["Benua terluas di dunia adalah ...",["Afrika","Asia","Eropa","Australia"],1],["Peta dengan skala besar biasanya menggambarkan wilayah ...",["Sangat luas secara rinci rendah","Sempit lebih rinci","Seluruh dunia","Tanpa ukuran"],1],["Pajak bagi negara terutama berfungsi sebagai ...",["Sumber pendapatan negara","Hadiah pribadi","Uang tabungan warga","Alat tukar asing"],0],["Peristiwa Proklamasi 1945 menandai ...",["Awal penjajahan","Pernyataan kemerdekaan Indonesia","Pembentukan VOC","Sumpah Pemuda"],1],["Kelangkaan dalam ekonomi terjadi karena ...",["Kebutuhan terbatas dan sumber daya tak terbatas","Kebutuhan tidak terbatas, sumber daya terbatas","Semua barang gratis","Tidak ada pilihan"],1]
+],
+[
+["Konferensi Asia Afrika tahun 1955 diselenggarakan di ...",["Jakarta","Bandung","Yogyakarta","Surabaya"],1],["Politik etis Belanda sering dikaitkan dengan tiga program, salah satunya ...",["Edukasi","Ekspansi bulan","Industrialisasi luar angkasa","Privatisasi laut"],0],["Jika permintaan naik sementara penawaran tetap, harga cenderung ...",["Turun","Naik","Tetap nol","Tidak mungkin berubah"],1],["Negara ASEAN yang tidak memiliki wilayah laut adalah ...",["Laos","Vietnam","Filipina","Brunei"],0],["Penyebab utama terjadinya perdagangan antardaerah adalah ...",["Semua daerah menghasilkan barang sama","Perbedaan sumber daya dan kebutuhan","Tidak ada transportasi","Larangan pertukaran"],1],["Otonomi daerah berarti ...",["Daerah mengatur urusan tertentu sesuai aturan","Daerah menjadi negara asing","Pusat menghapus pemerintah daerah","Daerah bebas dari konstitusi"],0],["Salah satu tujuan utama PBB adalah ...",["Memperluas penjajahan","Menjaga perdamaian dan keamanan dunia","Mengatur semua harga","Menghapus semua negara"],1],["Jika nilai rupiah melemah terhadap dolar, barang impor biasanya menjadi ...",["Lebih murah","Lebih mahal","Gratis","Tidak terpengaruh sama sekali"],1],["Prasasti Yupa merupakan peninggalan kerajaan ...",["Kutai","Demak","Mataram Islam","Banten"],0],["Bonus demografi terjadi ketika ...",["Penduduk usia produktif berjumlah besar","Semua penduduk lanjut usia","Tidak ada penduduk bekerja","Kelahiran selalu nol"],0]
+]]},
+bahasa:{title:"📚 Kota Bahasa",levels:[
+[
+["Lawan kata 'besar' adalah ...",["Tinggi","Kecil","Panjang","Lebar"],1],["Persamaan kata 'pandai' adalah ...",["Bodoh","Pintar","Malas","Lambat"],1],["Tanda baca untuk mengakhiri kalimat tanya adalah ...",[".",",","?","!"],2],["Kata yang menunjukkan nama orang adalah ...",["Berlari","Rumah","Budi","Cantik"],2],["Lawan kata 'rajin' adalah ...",["Tekun","Giat","Malas","Pintar"],2],["Kalimat yang benar adalah ...",["ibu memasak nasi.","Ibu memasak nasi.","ibu Memasak Nasi","IBU memasak nasi"],1],["Kata kerja terdapat pada kata ...",["Meja","Berlari","Merah","Buku"],1],["Persamaan kata 'indah' adalah ...",["Jelek","Cantik","Kotor","Buruk"],1],["Huruf pertama dalam kalimat harus menggunakan huruf ...",["Kecil","Kapital","Miring","Tebal"],1],["Kalimat perintah biasanya diakhiri tanda ...",[".", "?", "! ",","],2]
+],
+[
+["Sinonim kata 'cermat' adalah ...",["Teliti","Ceroboh","Lambat","Bising"],0],["Antonim kata 'sementara' adalah ...",["Singkat","Sebentar","Permanen","Cepat"],2],["Kata baku yang benar adalah ...",["Apotik","Apotek","Apotick","Apoték"],1],["Kalimat ajakan ditandai kata ...",["Jangan","Ayo","Aduh","Wah"],1],["Kata dasar dari 'berlarian' adalah ...",["Lari","Berlari","Larian","Rian"],0],["Subjek pada kalimat 'Adik membaca buku' adalah ...",["Adik","Membaca","Buku","Membaca buku"],0],["Tanda baca untuk memisahkan unsur perincian adalah ...",["Titik","Koma","Tanya","Kurung"],1],["Bentuk baku dari 'ijin' adalah ...",["Ijin","Izin","Ijinan","Izjin"],1],["Kata sifat terdapat pada kata ...",["Menulis","Meja","Lembut","Berlari"],2],["Kalimat tanya yang tepat adalah ...",["Tolong tutup pintu!","Siapa namamu?","Saya pergi.","Wah indah!"],1]
+],
+[
+["Makna ungkapan 'buah tangan' adalah ...",["Buah yang dipetik","Oleh-oleh","Hasil kebun","Tangan kuat"],1],["Kalimat utama dalam paragraf biasanya memuat ...",["Gagasan pokok","Contoh tambahan saja","Daftar pustaka","Dialog tokoh"],0],["Kata hubung sebab-akibat adalah ...",["Tetapi","Karena","Atau","Dan"],1],["Penulisan kata depan yang benar adalah ...",["dirumah","di rumah","diRumah","di-rumah"],1],["Majas personifikasi terdapat pada kalimat ...",["Angin berbisik di malam hari","Ia tinggi seperti tiang","Wajahnya merah","Rumah itu besar"],0],["Bentuk pasif dari 'Ibu memasak nasi' adalah ...",["Nasi memasak ibu","Nasi dimasak ibu","Ibu dimasak nasi","Memasak nasi ibu"],1],["Kata 'mereka' termasuk jenis kata ...",["Kata ganti","Kata sifat","Kata kerja","Kata depan"],0],["Paragraf yang baik memiliki hubungan antarkalimat yang ...",["Acak","Padu","Bertentangan selalu","Terpisah"],1],["Arti imbuhan me- pada kata 'menyapu' membentuk ...",["Kata kerja aktif","Kata benda","Kata bilangan","Kata depan"],0],["Kalimat efektif adalah kalimat yang ...",["Bertele-tele","Jelas dan hemat kata","Selalu panjang","Tanpa predikat"],1]
+],
+[
+["Kalimat 'Meskipun hujan, ia tetap berangkat' menyatakan hubungan ...",["Sebab","Pertentangan/konsesif","Tujuan","Pilihan"],1],["Penulisan gelar yang tepat adalah ...",["Dr Ahmad","Dr. Ahmad","DR Ahmad.","dr Ahmad"],1],["Dalam teks eksplanasi, bagian yang menjelaskan urutan proses disebut ...",["Pernyataan umum","Deretan penjelas","Penutup surat","Orientasi tokoh"],1],["Kalimat tidak langsung yang tepat dari 'Rina berkata, \"Saya lelah\"' adalah ...",["Rina berkata bahwa ia lelah","Rina berkata saya lelah","Rina berkata, ia lelah!","Rina berkata bahwa saya lelah"],0],["Kata 'ketidakadilan' dibentuk dengan imbuhan ...",["ke-an","ke- dan -an saja","ke- + tidak + adil + -an","me-kan"],2],["Gagasan yang menjadi dasar pengembangan paragraf disebut ...",["Gagasan pokok","Kata ulang","Kalimat penjelas","Rima"],0],["Kata serapan yang baku adalah ...",["Aktifitas","Aktivitas","Aktifitaz","Aktifitasnya"],1],["Kalimat dengan penggunaan koma yang tepat ...",["Jika hujan, kami berteduh.","Jika, hujan kami berteduh.","Jika hujan kami, berteduh.","Jika hujan kami berteduh,"],0],["Tujuan teks persuasi adalah ...",["Menghibur tanpa pesan","Mengajak atau memengaruhi pembaca","Menceritakan masa lalu saja","Melaporkan angka saja"],1],["Kata 'namun' berfungsi menyatakan ...",["Penambahan","Pertentangan","Urutan waktu","Sebab"],1]
+],
+[
+["Kalimat yang paling hemat dan efektif adalah ...",["Para siswa-siswa sedang belajar","Para siswa sedang belajar","Siswa-siswa para sedang belajar","Para semua siswa-siswa belajar"],1],["Dalam kalimat majemuk bertingkat, anak kalimat berfungsi sebagai ...",["Unsur penjelas bagi induk kalimat","Judul teks","Daftar kata","Tanda baca"],0],["Penulisan kata ulang yang tepat adalah ...",["sayur mayur","sayur-mayur","sayur/mayur","sayur,mayur"],1],["Makna konotatif kata 'tangan kanan' dalam organisasi adalah ...",["Anggota tubuh kanan","Orang kepercayaan","Pekerja kasar","Orang asing"],1],["Kalimat 'Buku itu dibaca oleh Sinta' berpola dasar ...",["S-P-O","S-P-K","S-P-Pel","K-S-P"],0],["Kata penghubung yang tepat: 'Ia berlatih keras ... ingin menang.'",["meskipun","karena","tetapi","sedangkan"],1],["Sudut pandang orang pertama ditandai penggunaan kata ...",["Dia","Mereka","Aku","Beliau"],2],["Dalam karya ilmiah, daftar pustaka berisi ...",["Sumber rujukan","Kesimpulan pribadi saja","Daftar tokoh fiksi","Jadwal kegiatan"],0],["Kalimat ambigu adalah kalimat yang ...",["Memiliki lebih dari satu tafsir","Selalu salah ejaan","Tidak memiliki kata kerja","Hanya satu makna"],0],["Perbaikan paling tepat untuk 'Demi untuk menjaga kesehatan...' adalah ...",["Demi untuk menjaga kesehatan","Demi menjaga kesehatan","Untuk demi menjaga kesehatan","Demi agar untuk kesehatan"],1]
+]]},
+pengetahuan:{title:"💡 Pulau Pengetahuan",levels:[
+[
+["Satu minggu terdiri dari berapa hari?",["5","6","7","8"],2],["Satu tahun terdiri dari berapa bulan?",["10","11","12","13"],2],["Warna bendera Indonesia adalah ...",["Merah putih","Biru putih","Hijau kuning","Merah biru"],0],["Alat untuk menunjukkan arah disebut ...",["Termometer","Kompas","Penggaris","Kalkulator"],1],["Hewan yang dikenal sebagai raja hutan adalah ...",["Gajah","Singa","Kelinci","Kambing"],1],["Berapa jumlah warna pelangi yang umum dikenal?",["5","6","7","8"],2],["Alat untuk mengetahui waktu adalah ...",["Jam","Buku","Pensil","Piring"],0],["Bulan setelah Januari adalah ...",["Maret","April","Februari","Mei"],2],["Kendaraan yang berjalan di rel adalah ...",["Mobil","Kereta api","Pesawat","Sepeda"],1],["Bahasa persatuan bangsa Indonesia adalah ...",["Bahasa Jawa","Bahasa Inggris","Bahasa Indonesia","Bahasa Sunda"],2]
+],
+[
+["Alat untuk mengambil gambar disebut ...",["Kamera","Kompor","Kipas","Mikser"],0],["Olahraga yang menggunakan raket dan kok adalah ...",["Sepak bola","Bulu tangkis","Renang","Lari"],1],["Bahan utama kertas umumnya berasal dari ...",["Kayu","Besi","Kaca","Batu"],0],["Perangkat untuk mengetik pada komputer adalah ...",["Monitor","Keyboard","Speaker","Mouse pad"],1],["Tempat menyimpan buku untuk dibaca umum disebut ...",["Apotek","Perpustakaan","Terminal","Pasar"],1],["Seni melipat kertas dari Jepang disebut ...",["Batik","Origami","Ukir","Kolase"],1],["Alat musik yang dimainkan dengan dipetik adalah ...",["Gitar","Seruling","Drum","Terompet"],0],["Kegiatan menjaga kebugaran tubuh disebut ...",["Olahraga","Tidur saja","Menonton","Bermain gawai"],0],["Simbol daur ulang berkaitan dengan ...",["Mengolah kembali bahan","Membuang semua sampah ke sungai","Membakar plastik","Menimbun baterai"],0],["Perangkat lunak untuk menjelajah internet disebut ...",["Browser","Printer","Scanner","Speaker"],0]
+],
+[
+["Karya seni tiga dimensi memiliki ...",["Panjang saja","Panjang dan lebar saja","Panjang, lebar, dan tinggi","Warna saja"],2],["Dalam permainan sepak bola, satu tim di lapangan biasanya berjumlah ...",["5","7","9","11"],3],["Kegiatan mengubah sampah organik menjadi pupuk disebut ...",["Kompos","Distilasi","Fermentasi besi","Pengecatan"],0],["Satuan kapasitas data yang lebih besar dari megabyte adalah ...",["Kilobyte","Gigabyte","Byte","Bit"],1],["Alat pemadam api ringan dikenal dengan singkatan ...",["APAR","APBN","ATM","SIM"],0],["Sumber energi yang dapat diperbarui adalah ...",["Batu bara","Minyak bumi","Tenaga surya","Gas alam"],2],["Museum berfungsi terutama untuk ...",["Menyimpan dan merawat benda bernilai sejarah/budaya","Menjual bahan pokok","Mengatur lalu lintas","Mengolah sawah"],0],["Dalam fotografi, fokus berkaitan dengan ...",["Ketajaman objek","Berat kamera","Warna baterai","Ukuran tripod saja"],0],["Olahraga renang dilakukan di ...",["Lapangan pasir","Kolam atau perairan","Lintasan balap","Gedung teater"],1],["Kata sandi yang kuat sebaiknya ...",["Nama sendiri saja","Mudah ditebak","Gabungan karakter yang sulit ditebak","Tanggal lahir saja"],2]
+],
+[
+["Jejak digital adalah ...",["Rekaman aktivitas seseorang di dunia digital","Jejak kaki di tanah","Kerusakan layar","Kecepatan internet"],0],["Teknologi yang memungkinkan perangkat saling terhubung tanpa kabel jarak dekat disebut ...",["Bluetooth","Mesin diesel","Kertas karbon","Kompas"],0],["Hak cipta melindungi ...",["Karya pencipta","Semua barang di toko","Cuaca","Jalan umum"],0],["Salah satu cara memeriksa informasi palsu adalah ...",["Langsung menyebarkan","Memeriksa sumber dan membandingkan fakta","Percaya judul saja","Mengabaikan tanggal"],1],["Energi panas bumi disebut ...",["Geotermal","Biomassa","Nuklir saja","Hidroponik"],0],["Dalam musik, tempo menunjukkan ...",["Cepat lambat lagu","Tinggi rendah panggung","Jumlah pemain","Warna alat"],0],["Sistem operasi komputer berfungsi untuk ...",["Mengelola kerja perangkat dan aplikasi","Mencetak kertas saja","Mengisi tinta","Memperbesar meja"],0],["Kegiatan membeli produk dari penjual melalui internet disebut ...",["Perdagangan elektronik","Televisi analog","Pertanian lahan","Pengeboran"],0],["Bahan yang mudah terurai secara alami disebut ...",["Biodegradable","Digital","Magnetis","Transparan"],0],["Saat menggunakan internet umum, data pribadi sebaiknya ...",["Dibagikan ke semua orang","Dijaga dan tidak sembarang dibagikan","Ditulis di komentar publik","Dikirim ke tautan asing"],1]
+],
+[
+["Sistem pembayaran yang menggunakan kode QR di Indonesia dikenal sebagai ...",["QRIS","HDMI","GPS","HTML"],0],["Teknologi kecerdasan buatan dikenal dengan istilah ...",["AI","USB","PDF","RAM"],0],["Prinsip 3R dalam pengelolaan sampah adalah ...",["Reduce, Reuse, Recycle","Read, Run, Rest","Repair, Remove, Return","Rise, React, Repeat"],0],["Serangan phishing bertujuan untuk ...",["Mencuri informasi sensitif dengan menyamar","Mempercepat komputer","Membersihkan virus","Menghemat baterai"],0],["Penyimpanan data melalui server internet sering disebut ...",["Cloud storage","Hard copy","Kertas karbon","Radio analog"],0],["Dalam fotografi, komposisi rule of thirds membagi bidang menjadi ...",["Dua bagian","Sembilan bagian sama","Empat lingkaran","Enam belas warna"],1],["Prinsip aksesibilitas digital bertujuan agar teknologi ...",["Dapat digunakan oleh beragam kemampuan pengguna","Hanya untuk ahli","Selalu berbayar","Tidak memiliki teks"],0],["Sumber energi biomassa berasal dari ...",["Bahan organik","Cahaya bulan","Batuan logam","Gelombang radio"],0],["Kata 'open source' pada perangkat lunak berarti ...",["Kode sumber tersedia dengan lisensi yang mengizinkan penggunaan/pengembangan","Selalu tanpa aturan","Tidak boleh dipelajari","Hanya bisa offline"],0],["Misinformasi berbeda dari disinformasi karena misinformasi ...",["Dibagikan tanpa niat menipu","Selalu dibuat pemerintah","Pasti benar","Tidak pernah tersebar online"],0]
+]]},
+tantangan:{title:"🏆 Pulau Tantangan",levels:[
+[
+["Jika 5 anak masing-masing memiliki 4 apel, jumlah apel semuanya ...",["15","20","25","30"],1],["Hasil dari 144 ÷ 12 adalah ...",["10","11","12","13"],2],["Hewan yang berkembang biak dengan bertelur disebut ...",["Vivipar","Ovipar","Mamalia","Herbivora"],1],["Proses tumbuhan membuat makanan sendiri disebut ...",["Fotosintesis","Respirasi","Evaporasi","Adaptasi"],0],["Pahlawan yang dikenal sebagai Bapak Proklamator adalah ...",["Soekarno dan Hatta","Sudirman dan Diponegoro","Pattimura dan Kartini","Soeharto dan Habibie"],0],["Jika sekarang pukul 08.00, dua jam kemudian ...",["09.00","10.00","11.00","12.00"],1],["Lawan kata 'optimis' adalah ...",["Semangat","Pesimis","Bahagia","Berani"],1],["Bangun datar yang memiliki tiga sisi disebut ...",["Persegi","Lingkaran","Segitiga","Persegi panjang"],2],["Planet yang dikenal sebagai planet merah adalah ...",["Venus","Mars","Saturnus","Neptunus"],1],["Jika 3 lusin telur, jumlah telurnya ...",["24","30","36","48"],2]
+],
+[
+["Semua mawar adalah bunga. Sebagian bunga berwarna merah. Kesimpulan yang pasti benar ...",["Semua mawar merah","Sebagian mawar merah","Mawar termasuk bunga","Tidak ada mawar merah"],2],["Urutan huruf A, C, E, G, ... berikutnya ...",["H","I","J","K"],1],["Jika hari ini Rabu, 10 hari lagi adalah ...",["Jumat","Sabtu","Minggu","Senin"],1],["Satu kotak berisi 6 baris, tiap baris 8 benda. Jumlahnya ...",["14","42","48","56"],2],["Mana yang berbeda kelompoknya?",["Meja","Kursi","Lemari","Pisang"],3],["Jika semua peserta hadir dan Budi peserta, maka ...",["Budi hadir","Budi tidak hadir","Budi panitia","Tidak dapat disimpulkan"],0],["Pola 1, 4, 9, 16, ... berikutnya ...",["20","24","25","36"],2],["Jam menunjukkan 03.30. Sudut terkecil jarum jam kira-kira ...",["60°","75°","90°","105°"],1],["Jika 2 buku harganya Rp18.000, harga 5 buku ...",["Rp36.000","Rp40.000","Rp45.000","Rp50.000"],2],["Kata yang tidak sekelompok adalah ...",["Jujur","Amanah","Curang","Tanggung jawab"],2]
+],
+[
+["Pola 2, 5, 11, 23, 47, ... berikutnya ...",["89","93","95","97"],2],["Jika setiap A adalah B dan setiap B adalah C, maka ...",["Setiap A adalah C","Setiap C adalah A","Tidak ada A yang C","A dan C selalu berbeda"],0],["Sebuah perjalanan 180 km ditempuh 3 jam. Kecepatan rata-rata ...",["50 km/jam","60 km/jam","70 km/jam","90 km/jam"],1],["Dari 40 peserta, 25 suka membaca, 18 suka menggambar, 10 suka keduanya. Yang suka minimal salah satu ...",["23","30","33","43"],2],["Jika kode CAT menjadi DBU (setiap huruf maju satu), DOG menjadi ...",["EPH","FPI","CNG","EOG"],0],["Sebuah benda memiliki 6 sisi persegi sama. Bangun ruang itu ...",["Balok","Kubus","Tabung","Kerucut"],1],["Tiga mesin membuat 3 benda dalam 3 menit. Enam mesin membuat 6 benda dalam ...",["1,5 menit","3 menit","6 menit","9 menit"],1],["Jika 1/4 dari angka adalah 15, angka itu ...",["45","50","60","75"],2],["Pukul 14.45 ditambah 2 jam 35 menit menjadi ...",["16.80","17.10","17.20","17.30"],2],["Manakah bilangan prima?",["21","27","29","33"],2]
+],
+[
+["Lima orang saling berjabat tangan satu kali dengan setiap orang lain. Jumlah jabat tangan ...",["5","8","10","20"],2],["Jika pernyataan 'Jika hujan maka jalan basah' benar dan jalan tidak basah, kesimpulan logis ...",["Hujan","Tidak hujan","Jalan rusak","Tidak dapat diketahui"],1],["Pola 3, 8, 18, 38, 78, ... berikutnya ...",["118","148","158","168"],2],["Sebuah tangki terisi 3/5. Setelah ditambah 24 liter menjadi penuh. Kapasitas tangki ...",["40 L","50 L","60 L","72 L"],2],["Rata-rata 4 angka adalah 15. Tiga angka 10, 14, 18. Angka keempat ...",["16","18","20","22"],2],["Dalam lomba, Rani lebih cepat dari Sita, Sita lebih cepat dari Tono. Siapa paling lambat?",["Rani","Sita","Tono","Tidak diketahui"],2],["Jika 4 pekerja menyelesaikan tugas 12 hari, 6 pekerja dengan kemampuan sama perlu ...",["6 hari","8 hari","9 hari","18 hari"],1],["Sebuah persegi panjang memiliki keliling 50 cm dan panjang 15 cm. Lebarnya ...",["5 cm","10 cm","15 cm","20 cm"],1],["Dari angka 1, 2, 3, 4 dibuat bilangan dua digit tanpa pengulangan. Banyak susunan ...",["8","10","12","16"],2],["Jika hari pertama tanggal 1 jatuh Senin, tanggal 22 jatuh ...",["Senin","Selasa","Rabu","Kamis"],0]
+],
+[
+["Ada 3 kotak berlabel Apel, Jeruk, Campur. Semua label salah. Minimal berapa buah perlu diambil untuk menentukan isi semua kotak?",["1","2","3","4"],0],["Sebuah bilangan dua digit jumlah digitnya 11. Jika digit dibalik, nilainya berkurang 27. Bilangan semula ...",["47","56","65","74"],3],["Tiga sakelar di luar ruangan mengendalikan satu lampu di ruangan tertutup. Sekali masuk ruangan, cara menentukan sakelar yang benar ...",["Nyalakan satu lalu masuk langsung","Gunakan panas lampu dengan menyalakan sakelar beberapa waktu lalu matikan","Tebak saja","Nyalakan semua bersamaan"],1],["Jika semua Zor adalah Mir, dan tidak ada Mir yang Pel, maka ...",["Sebagian Zor adalah Pel","Tidak ada Zor yang Pel","Semua Pel adalah Zor","Semua Mir adalah Zor"],1],["Sebuah jam terlambat 5 menit setiap jam. Setelah 6 jam, keterlambatannya ...",["15 menit","25 menit","30 menit","35 menit"],2],["Pola 1, 2, 6, 24, 120, ... berikutnya ...",["240","360","600","720"],3],["Dalam kantong ada 3 bola merah dan 2 biru. Diambil 2 tanpa pengembalian. Peluang keduanya merah ...",["1/5","3/10","2/5","1/2"],1],["Jika x + y = 12 dan x - y = 4, nilai x × y ...",["24","28","32","36"],2],["Empat pelari finis. Dika bukan pertama atau terakhir. Bima finis setelah Dika. Siapa yang mungkin pertama?",["Dika","Bima","Pelari lain","Tidak ada"],2],["Sebuah pola ubin bertambah 4, 7, 10, 13, ... Banyak ubin pada pola ke-10 jika pola pertama 4 ...",["28","31","34","37"],2]
+]]}
+};
+
+const islands=[
+{key:"matematika",name:"Pulau Matematika",x:13,y:20},
+{key:"ipa",name:"Hutan IPA",x:79,y:20},
+{key:"ips",name:"Kerajaan IPS",x:13,y:53},
+{key:"bahasa",name:"Kota Bahasa",x:13,y:83},
+{key:"pengetahuan",name:"Pulau Pengetahuan",x:79,y:83},
+{key:"tantangan",name:"Pulau Tantangan",x:79,y:53}
+];
+const SAVE_KEY="petualanganPintarSaveV2";
+
+const HAD_PREVIOUS_SAVE = (() => {
+ try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return false;
+  const data = JSON.parse(raw);
+  return !!(data && typeof data === "object" &&
+    Number.isFinite(data.score) &&
+    data.progress && typeof data.progress === "object");
+ } catch (e) { return false; }
+})();
+
+let x=43,y=42,score=0,currentIsland=null,activeIsland="",activeLevel=0,questionIndex=0,answered=false,activeQuestions=[],levelCorrect=0;
+let progress={};
+islands.forEach(i=>progress[i.key]={completedLevels:[],bestCorrect:{}});
+try{
+ const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+ if(saved&&typeof saved==="object"){
+  score=Number.isFinite(saved.score)?saved.score:0;
+  x=Number.isFinite(saved.x)?Math.max(0,Math.min(90,saved.x)):43;
+  y=Number.isFinite(saved.y)?Math.max(0,Math.min(85,saved.y)):42;
+  if(saved.progress&&typeof saved.progress==="object"){
+   islands.forEach(i=>{
+    const p=saved.progress[i.key];
+    if(p&&Array.isArray(p.completedLevels)){
+     progress[i.key].completedLevels=p.completedLevels.filter(n=>Number.isInteger(n)&&n>=0&&n<5);
+     progress[i.key].bestCorrect=p.bestCorrect&&typeof p.bestCorrect==="object"?p.bestCorrect:{};
+    }
+   });
+  }
+ }
+}catch(e){console.log("Data simpanan ora bisa diwaca");}
+function saveProgress(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({score,x,y,progress}));}
+ catch(e){console.log("Progres ora bisa disimpen");}
+}
+const player=document.getElementById("player"),message=document.getElementById("message"),enterButton=document.getElementById("enter");
+function updatePlayer(){player.style.left=x+"%";player.style.top=y+"%";}
+function move(dx,dy){
+ if(document.getElementById("adventure").style.display==="none")return;
+ x=Math.max(0,Math.min(90,x+dx));y=Math.max(0,Math.min(85,y+dy));updatePlayer();detectIsland();saveProgress();
+}
+function detectIsland(){
+ let nearest=null,nearestDistance=999;
+ islands.forEach(i=>{const dx=(x+3)-i.x,dy=(y+5)-i.y,d=Math.sqrt(dx*dx+dy*dy);if(d<nearestDistance){nearestDistance=d;nearest=i;}});
+ if(nearest&&nearestDistance<17){currentIsland=nearest.key;message.innerText="🎯 Cedhak "+nearest.name+". Pulau iki bisa kok pilih kapan wae.";enterButton.style.display="inline-block";}
+ else{currentIsland=null;message.innerText="👋 Pilih pulau sing kok senengi. Ora ana pulau sing dikunci.";enterButton.style.display="none";}
+}
+function selectIsland(key){
+ currentIsland=key;const island=islands.find(i=>i.key===key);
+ message.innerText="🎯 "+island.name+" dipilih. Kowe bisa miwiti level sing wis kebuka.";
+ enterButton.style.display="inline-block";
+}
+document.addEventListener("keydown",e=>{
+ if(document.getElementById("adventure").style.display==="none")return;
+ const keys={ArrowUp:[0,-4],ArrowDown:[0,4],ArrowLeft:[-4,0],ArrowRight:[4,0]};
+ if(keys[e.key]){e.preventDefault();move(...keys[e.key]);}
+});
+function openLevelSelect(){
+ if(!currentIsland)return;
+ document.getElementById("adventure").style.display="none";
+ document.getElementById("quiz").style.display="none";
+ document.getElementById("levelSelect").style.display="block";
+ renderLevels();
+}
+function renderLevels(){
+ const bank=questionBanks[currentIsland],p=progress[currentIsland],grid=document.getElementById("levelGrid");
+ document.getElementById("levelTitle").innerText=bank.title+" — Pilih Level";
+ grid.innerHTML="";
+ for(let i=0;i<5;i++){
+  const unlocked=i===0||p.completedLevels.includes(i-1);
+  const done=p.completedLevels.includes(i);
+  const best=p.bestCorrect[i]??0;
+  const card=document.createElement("div");card.className="levelCard"+(done?" done":"")+(unlocked?"":" locked");
+  const labels=["Pemula — Gampang","Pelajar — Gampang/Sedang","Cerdas — Sedang","Ahli — Sulit","Master — Paling Sulit"];
+  card.innerHTML="<strong>Level "+(i+1)+" "+(done?"✓":"")+"</strong><small>"+labels[i]+"</small><small>"+(done?"Selesai • Benar paling apik: "+best+"/10":unlocked?"10 pitakon • Butuh 7 jawaban benar":"🔒 Rampungna level sadurunge")+"</small>";
+  const btn=document.createElement("button");btn.textContent=unlocked?(done?"Main maneh":"Mulai Level"):"Terkunci";
+  btn.disabled=!unlocked;btn.onclick=()=>startLevel(i);card.appendChild(btn);grid.appendChild(card);
+ }
+}
+function startLevel(level){
+ activeIsland=currentIsland;activeLevel=level;activeQuestions=questionBanks[activeIsland].levels[level];questionIndex=0;levelCorrect=0;
+ document.getElementById("levelSelect").style.display="none";document.getElementById("quiz").style.display="block";
+ document.getElementById("quizTitle").innerText=questionBanks[activeIsland].title+" — Level "+(level+1);
+ showQuestion();
+}
+function showQuestion(){
+ answered=false;const q=activeQuestions[questionIndex];
+ document.getElementById("progress").innerText="Level "+(activeLevel+1)+" • Pertanyaan "+(questionIndex+1)+" saka 10";
+ document.getElementById("question").innerText=q[0];
+ const area=document.getElementById("answers");area.innerHTML="";
+ document.getElementById("feedback").innerText="";document.getElementById("reward").style.display="none";
+ document.getElementById("nextButton").style.display="none";document.getElementById("homeButton").style.display="none";
+ q[1].forEach((answer,i)=>{const b=document.createElement("button");b.className="answer";b.innerText=String.fromCharCode(65+i)+". "+answer;b.onclick=()=>checkAnswer(i);area.appendChild(b);});
+}
+function showStars(){
+ const area=document.getElementById("starEffect");
+ for(let i=0;i<7;i++){const star=document.createElement("div");star.className="floatingStar";star.innerText="⭐";star.style.left=(20+Math.random()*60)+"%";star.style.top=(45+Math.random()*35)+"%";star.style.animationDelay=(Math.random()*.25)+"s";area.appendChild(star);setTimeout(()=>star.remove(),1500);}
+}
+function checkAnswer(index){
+ if(answered)return;answered=true;const q=activeQuestions[questionIndex],buttons=document.querySelectorAll(".answer"),feedback=document.getElementById("feedback");
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("correct");if(i===index&&index!==q[2])b.classList.add("wrong");});
+ if(index===q[2]){score+=10;levelCorrect++;feedback.innerText="🎉 Jawaban benar! +10 poin";feedback.style.color="#159447";showStars();}
+ else{feedback.innerText="😊 Durung tepat. Jawaban sing benar: "+q[1][q[2]];feedback.style.color="#d35400";}
+ updateScore();
+ if(questionIndex<activeQuestions.length-1)document.getElementById("nextButton").style.display="inline-block";
+ else finishLevel();
+}
+function finishLevel(){
+ const p=progress[activeIsland],reward=document.getElementById("reward"),feedback=document.getElementById("feedback");
+ p.bestCorrect[activeLevel]=Math.max(p.bestCorrect[activeLevel]||0,levelCorrect);
+ if(levelCorrect>=7){
+  if(!p.completedLevels.includes(activeLevel)){p.completedLevels.push(activeLevel);p.completedLevels.sort((a,b)=>a-b);score+=20;}
+  feedback.innerText="🏆 Level berhasil diselesaikan!";feedback.style.color="#159447";
+  reward.innerHTML="🎁 HEBAT!<br>Jawaban benar: "+levelCorrect+" saka 10.<br>"+(activeLevel===4?"Kowe wis ngrampungake kabeh level ing pulau iki!":"Level sabanjure saiki wis kabuka.")+"<br>Bonus penyelesaian pertama: +20 poin.";
+ }else{
+  feedback.innerText="😊 Isih perlu latihan. Ayo coba maneh!";feedback.style.color="#d35400";
+  reward.innerHTML="Jawaban benar: "+levelCorrect+" saka 10.<br>Kudu entuk paling ora 7 jawaban benar kanggo lulus. Level iki bisa diulang kapan wae.";
+ }
+ reward.style.display="block";updateScore();updateIslandCount();saveProgress();
+ document.getElementById("homeButton").style.display="inline-block";
+ if(islands.every(i=>progress[i.key].completedLevels.length===5))setTimeout(showVictory,900);
+}
+function nextQuestion(){if(!answered)return;questionIndex++;showQuestion();}
+function updateScore(){
+ document.getElementById("score").innerText=score;
+ document.getElementById("level").innerText=Math.floor(score/100)+1;
+ saveProgress();
+}
+function updateIslandCount(){
+ let done=0;
+ islands.forEach(i=>{
+  const count=progress[i.key].completedLevels.length;
+  document.getElementById("mini-"+i.key).innerText=count+"/5 level";
+  const el=document.getElementById("island-"+i.key);
+  const finished=count===5;el.classList.toggle("completed",finished);if(finished)done++;
+ });
+ document.getElementById("islandCount").innerText=done+"/6";saveProgress();
+}
+function backToLevelSelect(){
+ document.getElementById("quiz").style.display="none";document.getElementById("levelSelect").style.display="block";renderLevels();
+}
+function backToMap(){
+ document.getElementById("levelSelect").style.display="none";document.getElementById("adventure").style.display="block";
+ x=43;y=42;currentIsland=null;updatePlayer();detectIsland();saveProgress();
+}
+function showVictory(){
+ document.getElementById("victoryScore").innerText="Total skor: "+score+" poin";
+ document.getElementById("victory").style.display="flex";
+}
+function closeVictory(){document.getElementById("victory").style.display="none";backToMap();}
+function resetGame(){
+ if(!confirm("Mulai ulang saka awal? Kabeh skor lan progres 30 level bakal dibusak."))return;
+ score=0;x=43;y=42;currentIsland=null;
+ islands.forEach(i=>progress[i.key]={completedLevels:[],bestCorrect:{}});
+ try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+ document.getElementById("victory").style.display="none";
+ document.getElementById("quiz").style.display="none";document.getElementById("levelSelect").style.display="none";document.getElementById("adventure").style.display="block";
+ updatePlayer();updateScore();updateIslandCount();detectIsland();saveProgress();alert("Game diwiwiti maneh. Sugeng sinau!");
+}
+updatePlayer();detectIsland();updateScore();updateIslandCount();
+
+
+// MENU AWAL: LANJUTKAN GAME ATAU MULAI DARI AWAL
+const startScreen = document.getElementById("startScreen");
+const continueGameButton = document.getElementById("continueGameButton");
+const newGameButton = document.getElementById("newGameButton");
+const saveStatus = document.getElementById("saveStatus");
+
+if (HAD_PREVIOUS_SAVE) {
+ continueGameButton.disabled = false;
+ saveStatus.innerText = "✅ Progres permainan sebelumnya ditemukan.";
+} else {
+ continueGameButton.disabled = true;
+ saveStatus.innerText = "Belum ada progres tersimpan. Silakan mulai game baru.";
+}
+
+continueGameButton.addEventListener("click", () => {
+ if (!HAD_PREVIOUS_SAVE) return;
+ startScreen.style.display = "none";
+});
+
+newGameButton.addEventListener("click", () => {
+ if (HAD_PREVIOUS_SAVE) {
+  const yakin = confirm("Mulai game baru? Semua skor dan progres permainan sebelumnya akan dihapus.");
+  if (!yakin) return;
+ }
+
+ score = 0;
+ x = 43;
+ y = 42;
+ currentIsland = null;
+
+ islands.forEach(i => {
+  progress[i.key] = {completedLevels: [], bestCorrect: {}};
+ });
+
+ try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+
+ document.getElementById("victory").style.display = "none";
+ document.getElementById("quiz").style.display = "none";
+ document.getElementById("levelSelect").style.display = "none";
+ document.getElementById("adventure").style.display = "block";
+
+ updatePlayer();
+ updateScore();
+ updateIslandCount();
+ detectIsland();
+ saveProgress();
+
+ startScreen.style.display = "none";
+});
+
+</script>
+</body>
+</html>
